@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Newsroom</title>
+<style>
+  :root {
+    --bg: #0e0e12;
+    --surface: #18181f;
+    --border: #2a2a35;
+    --text: #e4e4e8;
+    --muted: #88889a;
+    --accent: #6ee7b7;
+    --accent-dim: #34d399;
+    --error: #f87171;
+    --tab-bg: #1e1e28;
+    --tab-active: #2a2a38;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 780px;
+    padding: 40px 20px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .header h1 {
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, var(--accent), #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header p {
+    color: var(--muted);
+    margin-top: 6px;
+    font-size: 0.95rem;
+  }
+
+  /* Input area */
+  .input-area {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .input-area input {
+    flex: 1;
+    padding: 14px 18px;
+    font-size: 1rem;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-area input:focus {
+    border-color: var(--accent-dim);
+  }
+
+  .input-area input::placeholder {
+    color: var(--muted);
+  }
+
+  .input-area button {
+    padding: 14px 24px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    background: var(--accent);
+    color: #0a0a0f;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.2s, opacity 0.2s;
+    white-space: nowrap;
+  }
+
+  .input-area button:hover { background: var(--accent-dim); }
+  .input-area button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Status line */
+  .status {
+    min-height: 28px;
+    margin-bottom: 16px;
+    padding: 0 4px;
+    font-size: 0.9rem;
+    color: var(--accent);
+  }
+
+  .status.error { color: var(--error); }
+
+  .status .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--accent-dim);
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Tabs */
+  .tabs-wrapper { display: none; }
+  .tabs-wrapper.visible { display: block; }
+
+  .tab-bar {
+    display: flex;
+    gap: 2px;
+    background: var(--tab-bg);
+    border-radius: 12px 12px 0 0;
+    padding: 4px 4px 0;
+    overflow-x: auto;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+    white-space: nowrap;
+    border-radius: 10px 10px 0 0;
+  }
+
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: var(--tab-active);
+  }
+
+  .tab-btn .agent-label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .tab-btn.active .agent-label { color: var(--accent-dim); }
+
+  .tab-content {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 12px 12px;
+    padding: 24px;
+    min-height: 200px;
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .tab-panel h2 {
+    font-size: 1.15rem;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+
+  .tab-panel pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.88rem;
+    line-height: 1.65;
+    color: var(--text);
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 40px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>⚡ AI Newsroom</h1>
+    <p>Three agents. One topic. A real article.</p>
+  </div>
+
+  <div class="input-area">
+    <input type="text" id="topic" placeholder="Enter a topic, e.g. the rise of AI agents" />
+    <button id="runBtn" onclick="runNewsroom()">Run the Newsroom</button>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="tabs-wrapper" id="tabsWrapper">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab(0)">Facts<span class="agent-label">Researcher</span></button>
+      <button class="tab-btn" onclick="switchTab(1)">First Draft<span class="agent-label">Writer</span></button>
+      <button class="tab-btn" onclick="switchTab(2)">Editor's Notes<span class="agent-label">Editor</span></button>
+      <button class="tab-btn" onclick="switchTab(3)">Final Article<span class="agent-label">Writer (revised)</span></button>
+    </div>
+    <div class="tab-content">
+      <div class="tab-panel active" id="panel-0"><pre id="content-0">Waiting for results…</pre></div>
+      <div class="tab-panel" id="panel-1"><pre id="content-1">Waiting for results…</pre></div>
+      <div class="tab-panel" id="panel-2"><pre id="content-2">Waiting for results…</pre></div>
+      <div class="tab-panel" id="panel-3"><pre id="content-3">Waiting for results…</pre></div>
+    </div>
+  </div>
+
+  <div class="footer">Powered by Backboard API · Three-agent pipeline</div>
+</div>
+
+<script>
+const statusEl = document.getElementById('status');
+const runBtn = document.getElementById('runBtn');
+const topicInput = document.getElementById('topic');
+const tabsWrapper = document.getElementById('tabsWrapper');
+
+const statusMessages = [
+  '<span class="spinner"></span> Researcher is digging for facts…',
+  '<span class="spinner"></span> Writer is drafting the article…',
+  '<span class="spinner"></span> Editor is grumbling over the draft…',
+  '<span class="spinner"></span> Writer is revising based on feedback…',
+  '✅ Newsroom pipeline complete!',
+];
+
+function setStatus(msg, isError = false) {
+  statusEl.className = isError ? 'status error' : 'status';
+  statusEl.innerHTML = msg;
+}
+
+function switchTab(index) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === index);
+  });
+  document.querySelectorAll('.tab-panel').forEach((p, i) => {
+    p.classList.toggle('active', i === index);
+  });
+}
+
+async function runNewsroom() {
+  const topic = topicInput.value.trim();
+  if (!topic) {
+    setStatus('Please enter a topic.', true);
+    return;
+  }
+
+  runBtn.disabled = true;
+  topicInput.disabled = true;
+  tabsWrapper.classList.remove('visible');
+  setStatus(statusMessages[0]);
+
+  // Reset tab content
+  for (let i = 0; i < 4; i++) {
+    document.getElementById(`content-${i}`).textContent = 'Waiting for results…';
+  }
+
+  try {
+    const resp = await fetch('/api/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic }),
+    });
+
+    const data = await resp.json();
+
+    if (!resp.ok || data.error) {
+      setStatus(data.error || 'Something went wrong.', true);
+      return;
+    }
+
+    // Fill tabs with results
+    const fields = ['facts', 'draft', 'critique', 'final_article'];
+    fields.forEach((f, i) => {
+      document.getElementById(`content-${i}`).textContent = data[f] || '(empty)';
+    });
+
+    tabsWrapper.classList.add('visible');
+    switchTab(3); // Show final article first
+    setStatus(statusMessages[4]);
+  } catch (err) {
+    setStatus(`Network error: ${err.message}`, true);
+  } finally {
+    runBtn.disabled = false;
+    topicInput.disabled = false;
+  }
+}
+
+// Allow Enter key to submit
+topicInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') runNewsroom();
+});
+</script>
+</body>
+</html>
